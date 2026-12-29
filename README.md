@@ -1,30 +1,25 @@
 # eaglesheet
 
-Small in-browser data tools for engineers: scaffold Snowflake SQL from a CSV or
-JSON sample, lint and format SQL, and normalise messy column names. Inputs never
-leave the page.
+**Fund two** is a five-minute decision game. You lead data for an invented hotel
+group. Six AI projects want money. Ask staff up to six questions, fund two, then
+see which tools people still use a year later.
 
-## Tools
+The rule behind it: a tool lasts when someone owns the job and can fix a wrong
+answer. The hotel and its figures are invented.
 
-- `/` — toolkit hub
-- `/scaffold` — CSV/JSON → `CREATE TABLE`, load SQL, `MERGE`
-- `/lint` — rule-based SQL hygiene checks
-- `/format` — pragmatic SQL formatter (clause breaks, keyword case)
-- `/names` — headers → Snowflake-safe `SNAKE_CASE` + rename / `AS` map
+## Pages
 
-## Setup
+- `/`: the game, one self-contained page in `src/home.html`
+- `/tools`: the earlier data toolkit, eight browser tools for SQL, CSV, JSON and lists.
+  Each keeps its address, such as `/scaffold` and `/lint`. Inputs never leave the page.
 
-```sh
-npm install
-npm run cf-typegen
-npm run dev
-```
-
-## Deploy
+## Run
 
 ```sh
-npm run validate
-npx wrangler deploy
+npm test
+npx wrangler dev
+npm run deploy
 ```
 
-Custom domain: `eaglesheet.com`. Traffic dataset: `eaglesheet_traffic`.
+The toolkit in `src/tools.js` was recovered from the deployed Worker. Its earlier
+TypeScript source is at the tag `toolkit-2026-07`.
