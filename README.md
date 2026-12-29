@@ -22,4 +22,4 @@ npm run deploy
 ```
 
 The toolkit in `src/tools.js` was recovered from the deployed Worker. Its earlier
-TypeScript source is at the tag `toolkit-2026-07`.
+TypeScript source is on the branch `toolkit-2026-07`.
