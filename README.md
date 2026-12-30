@@ -18,8 +18,13 @@ answer. The hotel and its figures are invented.
 ```sh
 npm test
 npx wrangler dev
-npm run deploy
 ```
+
+## Release
+
+Push to `main`. Cloudflare runs the tests, then puts it live. Undo with `git revert` and
+push. Keep `"keep_names": false` in `wrangler.jsonc`: without it all eight tools break in
+the browser while the tests still pass, so try one tool in a browser after any change.
 
 The toolkit in `src/tools.js` was recovered from the deployed Worker. Its earlier
 TypeScript source is on the branch `toolkit-2026-07`.

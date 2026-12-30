@@ -54,6 +54,24 @@ test("every old address still answers", async () => {
   }
 });
 
+test("colours and logo need no other site", async () => {
+  for (const path of ["/", "/tools", "/lint", "/about", "/privacy", "/missing"]) {
+    const response = await get(path);
+    const body = await response.text();
+    const loaded = [
+      ...body.matchAll(/<(?:link|img|script)\b[^>]*?(?:href|src)="(https?:[^"]+)"/g),
+    ]
+      .map((match) => new URL(match[1]).hostname)
+      .filter((host) => !["fonts.googleapis.com", "fonts.gstatic.com", "eaglesheet.com"].includes(host));
+    assert.deepEqual(loaded, [], path);
+    assert.ok(!response.headers.get("content-security-policy").includes("congtam.net"), path);
+    if (path !== "/") {
+      assert.ok(body.includes('<img src="data:image/svg+xml,'), path);
+      assert.match(body, /--tt-paper: #fbfaf7/, path);
+    }
+  }
+});
+
 test("unknown pages and writes are refused", async () => {
   assert.equal((await get("/missing")).status, 404);
   assert.equal((await get("/", { method: "POST" })).status, 405);

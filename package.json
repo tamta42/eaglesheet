@@ -6,6 +6,6 @@
   "scripts": {
     "test": "node --test",
     "check": "npx wrangler@4 deploy --dry-run --outdir dist",
-    "deploy": "npm test && npx wrangler@4 deploy"
+    "deploy": "echo 'Push to main instead: Cloudflare checks and releases from GitHub.' && exit 1"
   }
 }

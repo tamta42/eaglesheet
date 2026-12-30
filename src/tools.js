@@ -2311,9 +2311,9 @@ var PAGE_CSP = [
   "base-uri 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' data: https://congtam.net",
+  "img-src 'self' data:",
   "object-src 'none'",
-  "style-src 'self' 'unsafe-inline' https://congtam.net https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "script-src 'unsafe-inline'",
   // Client-side sample URL loads only — the Worker never sees the response body.
@@ -3144,12 +3144,13 @@ var THEME_JS = `
   });
 })();
 `;
+// The brand mark and colours travel with the page, so no other site can break them.
+var BRAND_MARK = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20160%20160%22%20width=%22160%22%20height=%22160%22%3E%3Crect%20width=%22160%22%20height=%22160%22%20rx=%2232%22%20fill=%22%231F3A5F%22/%3E%3Ccircle%20cx=%2280%22%20cy=%2252%22%20r=%2215%22%20fill=%22%23E8D9BC%22/%3E%3Crect%20x=%2252%22%20y=%2276%22%20width=%2256%22%20height=%2218%22%20rx=%229%22%20fill=%22%23E8D9BC%22/%3E%3Crect%20x=%2232%22%20y=%22103%22%20width=%2296%22%20height=%2221%22%20rx=%2210.5%22%20fill=%22%23C2703D%22/%3E%3C/svg%3E";
 var BRAND_HEAD = `
   ${THEME_BOOT}
-  <link rel="stylesheet" href="https://congtam.net/assets/tamta-tokens.css">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="icon" href="https://congtam.net/assets/mark-tile.svg">
+  <link rel="icon" href="${BRAND_MARK}">
 `;
 var SHARED_CSS = `
   :root {
@@ -3509,7 +3510,7 @@ function layout(options) {
   <div class="shell">
     <header class="top-bar">
       <a class="brand" href="/">
-        <img src="https://congtam.net/assets/mark-tile.svg" alt="" width="28" height="28" />
+        <img src="${BRAND_MARK}" alt="" width="28" height="28" />
         <span>
           <span class="brand-name">eaglesheet</span>
           <span class="brand-tag">Data toolkit</span>
@@ -3528,9 +3529,9 @@ function layout(options) {
       <noscript><p class="error">Enable JavaScript to use these tools. Your data stays in your browser.</p></noscript>
       ${options.body}
       <footer>
-        <a href="https://congtam.net">
-          <img src="https://congtam.net/assets/mark-tile.svg" alt="" width="16" height="16" />
-          congtam.net
+        <a href="https://tamta.au">
+          <img src="${BRAND_MARK}" alt="" width="16" height="16" />
+          tamta.au
         </a>
         <div class="footer-links">${navLink("/about", "About", "about", active)}${navLink("/privacy", "Privacy", "privacy", active)}</div>
       </footer>
@@ -3769,7 +3770,7 @@ function renderAbout() {
       <h1>About</h1>
       <p>A pocket toolkit for data engineers. Generate SQL, convert files, clean names, and compare lists.</p>
       <p>No accounts. No uploads. Your work stays in the browser.</p>
-      <p>Made by <a href="https://congtam.net">Tam Ta</a>. <a href="/tools">Get back to the tools \u2192</a></p>
+      <p>Made by <a href="https://tamta.au">Tam Ta</a>. <a href="/tools">Get back to the tools \u2192</a></p>
     `
   });
 }
@@ -3784,7 +3785,7 @@ function renderPrivacy() {
       <h1>Privacy</h1>
       <p>Every tool runs in your browser: scaffolding, linting, formatting, name normalisation, conversion, and list operations. Pasted samples, headers, lists, and SQL are never posted to eaglesheet, logged, or stored.</p>
       <p>Loading a public URL uses your browser to fetch the file directly. The Worker serves HTML and records a traffic datapoint (path, country, method, status). It does not see sample or SQL content.</p>
-      <p>No accounts, cookies for tracking, or third-party analytics. See also the portfolio notes on <a href="https://congtam.net">congtam.net</a>.</p>
+      <p>No accounts, cookies for tracking, or third-party analytics. See also the portfolio notes on <a href="https://tamta.au">tamta.au</a>.</p>
     `
   });
 }
