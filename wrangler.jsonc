@@ -4,6 +4,8 @@
   "compatibility_date": "2026-07-15",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
+  // tools.js was already bundled once. Renaming its helpers again breaks the tools' page scripts.
+  "keep_names": false,
   "observability": {
     "logs": {
       "enabled": true,
