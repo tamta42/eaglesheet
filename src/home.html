@@ -114,7 +114,9 @@ dialog .counter {margin-bottom:14px}
 .question button,.chooser {width:100%;min-height:54px;justify-content:space-between;text-align:left;font-size:16px;font-weight:600;padding:10px 0}
 .question button[aria-expanded=true] .icon:last-child {transform:rotate(180deg)}
 .question button span {display:flex;align-items:center;gap:8px}
+.question button:focus-visible {outline-offset:0}
 .note {border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+h3.note {margin-bottom:10px}
 .note .identity {min-height:36px}
 .note .object {width:36px;height:36px}
 .note .quiet {margin-left:auto}
@@ -492,31 +494,35 @@ legend {padding:0 0 8px;font-weight:600}
 'use strict';
 const $ = id => document.getElementById(id);
 const rules = {
-  questions: 6, places: 2, months: 12, weeklyCost: 8000, initial: .70, threshold: .50,
-  change: { none: -.38, split: -.18, single: .01 }, alternative: -.30
+  questions: 6, places: 2, months: 12, weeklyCost: 8000, threshold: 50,
+  requested: 55, unsolicited: 30, shortfall: 1, works: -2, noFix: -2
 };
 const questions = ['Who asked for it?', 'How do staff do it now?', 'Who fixes a wrong answer?'];
-const topics = ['who requested the work', 'how staff do it now', 'who fixes mistakes'];
+const factors = [
+  ['requested', 'Did the team ask for it?'],
+  ['problem', 'Does the old way fall short?'],
+  ['canFix', 'Can staff fix mistakes on the spot?']
+];
 // The claims are pitch figures, not a measure of the benefits delivered.
 const projects = [
   {
     name: 'Lobby chatbot', icon: 'bell', languages: 40,
     get pitch() {return `Help guests in ${this.languages} languages.`;},
-    claim: 900000, weeks: 20, owner: 'none', key: 2,
+    claim: 900000, weeks: 20, requested: false, problem: false, canFix: false,
     answers: [
       'The chief executive saw a demo. Nobody on reception asked for it.',
       'Guests ask at the desk. Reception has no record of questions going unanswered.',
       'The front desk expects IT to update the answers. IT only looks after the software.'
     ],
-    reason: 'Reception expects IT to update the answers. IT only looks after the software. I’d log unanswered questions before building a bot.',
+    reason: 'Reception didn’t ask. Guests get answers at the desk and nobody owns the bot’s mistakes. I’d log unanswered questions first.',
     test: 'What if reception took charge of the answers?'
   },
   {
     name: 'Linen forecast', icon: 'linen', pitch: 'Plan tomorrow’s sheets and towels.',
-    claim: 120000, weeks: 5, owner: 'single', key: 2,
+    claim: 120000, weeks: 5, requested: true, problem: true, canFix: true,
     answers: [
       'The head of housekeeping. Twice.',
-      'Housekeeping counts bookings on a whiteboard. A shortfall means a van trip to the laundry.',
+      'Housekeeping counts bookings on a whiteboard. Some mornings they run short and send the van back to the laundry.',
       'The head of housekeeping checks the count before the van leaves and can change the order.'
     ],
     reason: 'Housekeeping can change the order before the van leaves. I’d count extra laundry trips to see if the forecast helps.',
@@ -524,18 +530,18 @@ const projects = [
   },
   {
     name: 'Review summaries', icon: 'reviews', pitch: 'Turn guest reviews into a weekly brief.',
-    claim: 200000, weeks: 6, owner: 'single', alternative: true, key: 1,
+    claim: 200000, weeks: 6, requested: true, problem: false, canFix: true,
     answers: [
       'The guest relations lead wants a shorter way to brief the team.',
       'The team already makes the brief with a writing tool. It takes four minutes and works well.',
-      'The guest relations lead checks the brief against the original reviews.'
+      'The guest relations lead checks the brief against the original reviews and can rewrite it before it goes out.'
     ],
     reason: 'The team already writes the brief in four minutes. I’d ask what gets missed before replacing a method that works.',
     test: 'What if the current brief no longer worked?'
   },
   {
     name: 'Live room pricing', icon: 'pricing', pitch: 'Adjust room rates every hour.',
-    claim: 1400000, weeks: 26, owner: 'split', key: 2,
+    claim: 1400000, weeks: 26, requested: true, problem: true, canFix: false,
     answers: [
       'Revenue wants to fill rooms. Finance wants to protect the minimum rate. Each asked separately.',
       'Each team keeps its own rate sheet. Reception has to choose which one to use.',
@@ -546,7 +552,7 @@ const projects = [
   },
   {
     name: 'Night audit', icon: 'audit', pitch: 'Match daily payments to bookings.',
-    claim: 180000, weeks: 8, owner: 'single', key: 2,
+    claim: 180000, weeks: 8, requested: true, problem: true, canFix: true,
     answers: [
       'The night manager brought a list of mismatched payments.',
       'The night team spends two hours matching receipts by hand. Mistakes still turn up at checkout.',
@@ -557,14 +563,14 @@ const projects = [
   },
   {
     name: 'Luggage robot', icon: 'robot', pitch: 'Send bags up to rooms on their own.',
-    claim: 600000, weeks: 30, owner: 'none', key: 0,
+    claim: 600000, weeks: 30, requested: false, problem: false, canFix: true,
     answers: [
       'It won the group’s ideas contest. No porter entered or voted.',
       'Porters take bags up with the guest and show them the room. Nobody has noted a late bag.',
-      'Nobody has agreed who goes looking when a bag reaches the wrong floor.'
+      'If a bag goes to the wrong floor, the head porter can stop the robot and take the bag up.'
     ],
-    reason: 'It won an ideas contest, but no porter asked for it. I’d find out if bags arrive late before sending a robot.',
-    test: 'What if the porters took charge of lost bags?'
+    reason: 'The head porter can rescue a bag. But no porter asked for a robot and the bags already arrive on time.',
+    test: 'What if the porters had asked for the robot?'
   }
 ];
 const asked = new Set();
@@ -572,7 +578,7 @@ const funded = new Set();
 const panel = $('panel');
 const money = n => n >= 1e6 ? `$${n / 1e6}m` : n ? `$${n / 1000}k` : '$0';
 const cost = p => p.weeks * rules.weeklyCost;
-const percent = x => `${Math.round(100*x)}%`;
+const percent = x => `${x}%`;
 const left = () => rules.questions - asked.size;
 const picksNow = () => [...funded].map(i=>projects[i]);
 const known = (i,j) => asked.has(i+':'+j);
@@ -728,7 +734,7 @@ function toggle(i) {
 }
 
 $('help').onclick = () => {
-  modal('How to play',`<p>I start with the work. What goes wrong today, and who can put it right?</p>
+  modal('How to play',`<p>I start with the work. Who asked for help, what goes wrong today and who can put it right?</p>
     <ul class="rule">
       <li>Choose <strong>Ask staff</strong> on any pitch. You have six questions in total. Reread answers in <strong>Your notes</strong> for free.</li>
       <li><strong>Fund</strong> up to two projects. Each week of work costs ${money(rules.weeklyCost)}. Select <strong>Funded</strong> to undo a pick.</li>
@@ -763,28 +769,38 @@ function restart() {
   announce('New round. Six questions left. No projects funded.');
 }
 
-// Month one is launch. Apply relative changes only between months.
+// All shares are percentages. Changes are percentage points, never multipliers.
+const launch = p => p.requested ? rules.requested : rules.unsolicited;
+const methodChange = p => p.problem ? rules.shortfall : rules.works;
+const monthlyChange = p => methodChange(p) + (p.canFix ? 0 : rules.noFix);
 function series(p) {
-  const factor = (1 + rules.change[p.owner]) * (p.alternative ? 1 + rules.alternative : 1);
-  return Array.from({length:rules.months},(_,m)=>Math.min(1,rules.initial * factor ** m));
+  return Array.from({length:rules.months},(_,m)=>Math.max(0,launch(p) + m * monthlyChange(p)));
 }
 const kept = p => series(p).at(-1) >= rules.threshold;
 const spend = list => list.reduce((sum,p)=>sum+cost(p),0);
-const usage = n => n>0 && n<.0005 ? '&lt;0.1%' : (n*100).toFixed(1)+'%';
-const ownership = {none:'No one', split:'Teams disagree', single:'One owner'};
-const multiplier = key => (1+rules.change[key]).toFixed(2);
-const extraFactor = () => (1+rules.alternative).toFixed(2);
+const signed = n => n < 0 ? '−'+Math.abs(n) : '+'+n;
+
+function gameRule() {
+  const r = rules;
+  return `<p>In month 1, ${percent(r.requested)} of intended users try the tool if their team asked for it, ${percent(r.unsolicited)} otherwise.
+    Each month after that, add ${r.shortfall} percentage point if the old way falls short or subtract ${-r.works} if it works well.
+    If nobody on the job can fix a mistake, take off a further ${-r.noFix} points a month, stopping at zero.</p>
+    <p class="quiet">That’s ${r.months-1} changes. The target is at least ${percent(r.threshold)} in month ${r.months}. Each build costs ${money(r.weeklyCost)} a week. Neither cost nor claimed value affects use.</p>`;
+}
+function working(p) {
+  const delta = monthlyChange(p);
+  const total = launch(p) + (rules.months-1)*delta;
+  return `<span class="example data">${percent(launch(p))} ${delta<0?'−':'+'} ${rules.months-1} × ${Math.abs(delta)} ${Math.abs(delta)===1?'point':'points'}${total<0?' → 0%':' = '+percent(total)}</span>`;
+}
 
 function decisionNote(picks) {
   if (!picks.length) return asked.size ? 'You heard from staff but committed no build money.' : 'No questions asked. No money committed.';
-  const unchecked = j => picks.filter(p=>!known(projects.indexOf(p),j));
-  if (!picks.some(p=>questions.some((q,j)=>known(projects.indexOf(p),j)))) {
+  const checked = picks.reduce((n,p)=>n + questions.filter((q,j)=>known(projects.indexOf(p),j)).length,0);
+  if (!checked) {
     return picks.length===1 ? 'You backed this project on the pitch alone.' : 'You backed both projects on the pitches alone.';
   }
-  for (const j of [2,1,0]) {
-    const gap = unchecked(j);
-    if (gap.length) return `You committed ${money(spend(gap))} without checking ${topics[j]}.`;
-  }
+  const available = picks.length * questions.length;
+  if (checked < available) return `You asked ${checked} of the ${available} questions about ${picks.length===1?'your pick':'your picks'}. Evidence shows the rest.`;
   return `You checked who asked, how the work gets done and who fixes mistakes on ${picks.length===1?'your pick':'both picks'}.`;
 }
 function verdict(picks) {
@@ -795,7 +811,7 @@ function verdict(picks) {
     picks.length===1 ? (live ? 'Your pick met' : 'Your pick missed')+` the ${target} target.` :
     (live===2 ? 'Both picks met' : live===1 ? 'One pick met' : 'Neither pick met')+` the ${target} target.`;
   const call = live===2 ? 'I’d make the same call.' : 'I’d fund the linen forecast and the night audit.';
-  const reason = 'I back work that someone already owns. Housekeeping can change the order before the van leaves. The night manager can fix the bill before checkout.';
+  const reason = 'I back work that someone already owns. Both teams asked. Housekeeping can change the order and save a trip to the laundry. The night manager can put a booking right before a guest spots the error.';
   const loss = missed.length && live ? ` · ${money(spend(missed))} on the project below target` : '';
   return `<div class="outcome"><div>
       <div class="kicker">Month ${rules.months} · ${money(spend(picks))} spent${loss}</div>
@@ -806,11 +822,11 @@ function verdict(picks) {
 
 function chart(p) {
   const data = series(p);
-  const y = n => 76*(1-n);
+  const y = n => 76*(1-n/100);
   const points = data.map((n,i)=>`${i*100/(data.length-1)},${y(n)}`).join(' ');
   return `<figure>
     <figcaption><span>${kept(p)?'Met target':'Below target'}</span>
-      <span class="data">${percent(data[0])} → ${usage(data.at(-1))}</span></figcaption>
+      <span class="data">${percent(data[0])} → ${percent(data.at(-1))}</span></figcaption>
     <svg class="chart" aria-hidden="true" viewBox="0 0 100 76" preserveAspectRatio="none">
       <polygon fill="var(--wash)" points="0,76 ${points} 100,76"/>
       <path d="M0 ${y(rules.threshold)}h100" stroke="var(--pen)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
@@ -821,58 +837,48 @@ function chart(p) {
 }
 function resultCard(p) {
   const i = projects.indexOf(p);
-  const clue = `${known(i,p.key)?'In your notes':'Not in your notes'} · ${questions[p.key]}`;
-  return `<article class="card">${identity(p,'h3')}<p class="finding">${clue}</p><p>${p.reason}</p>${chart(p)}
+  const trail = [p.requested?'Team asked':'Team didn’t ask', p.problem?'Old way falls short':'Old way works', p.canFix?'Can fix errors':'No one can fix errors'];
+  return `<article class="card">${identity(p,'h3')}<p class="finding">${trail.join(' · ')}</p><p>${p.reason}</p>${chart(p)}
     <div class="actions"><span class="quiet"><span class="data">${money(cost(p))}</span> build</span>
     <button class="textbtn" data-evidence="${i}" aria-label="Evidence: ${p.name}" aria-haspopup="dialog">Evidence</button>
     <button class="textbtn" data-test="${i}" aria-label="What if? ${p.name}" aria-haspopup="dialog">What if?${icon('arrow')}</button></div></article>`;
 }
-function habitRule() {
-  const p = projects.find(p=>p.alternative);
-  return `If the current method works well, multiply each month’s new share by another ${extraFactor()}. That’s a ${percent(-rules.alternative)} cut every month after launch, not just once.
-    <span class="example data">${p.name}, month 2:<br>${percent(rules.initial)} × ${multiplier(p.owner)} × ${extraFactor()} ≈ ${usage(series(p)[1])}</span>`;
-}
 function evidence(i) {
   const p = projects[i];
-  const who = {single:'One person can fix mistakes',none:'Nobody is responsible for corrections',split:'The teams disagree on who decides'}[p.owner];
-  modal(p.name,`<p>${who}. Each month after launch, multiply the previous month’s share by ${multiplier(p.owner)}.</p>${p.alternative ? '<p>'+habitRule()+'</p>':''}
-    <dl class="months">${series(p).map((v,m)=>`<div><dt>Month ${m+1}</dt><dd>${usage(v)}</dd></div>`).join('')}</dl>
+  modal(p.name,`<p>${p.requested?'The team asked':'The team didn’t ask'}, so use starts at ${percent(launch(p))}.
+    ${p.problem?'The old way falls short':'The old way works'} (${signed(methodChange(p))}).
+    ${p.canFix?'Someone on the job can fix mistakes (no penalty)':'Nobody on the job can fix mistakes ('+signed(rules.noFix)+')'}.
+    ${working(p)}</p>
+    <dl class="months">${series(p).map((v,m)=>`<div><dt>Month ${m+1}</dt><dd>${percent(v)}</dd></div>`).join('')}</dl>
     <p class="quiet">Build: ${p.weeks} weeks × ${money(rules.weeklyCost)} = ${money(cost(p))}</p>
     ${answers(i)}
+    <h3 class="note">The game rule</h3>${gameRule()}
     <div class="modalfoot"><button class="outline solid" data-close>Back to results</button></div>`,p.icon);
 }
 
 // This copy of the assumptions never enters the funded set or the original verdict.
 function experiment(i) {
   const p = projects[i];
-  const original = {owner:p.owner, method:p.alternative?'yes':'no'};
-  const preset = {...original};
-  if (p.alternative) preset.method='no';
-  else preset.owner = p.owner==='single'?'none':'single';
-  const options = (name,legend,values) => `<fieldset><legend>${legend}</legend><div class="options">
-    ${Object.entries(values).map(([value,label])=>`<label><input type="radio" name="${name}" value="${value}" ${preset[name]===value?'checked':''}><span>${label}</span></label>`).join('')}
+  const options = ([name,legend]) => `<fieldset><legend>${legend}</legend><div class="options">
+    ${[true,false].map(value=>`<label><input type="radio" name="${name}" value="${value}" ${p[name]===value?'checked':''}><span>${value?'Yes':'No'}</span></label>`).join('')}
     </div></fieldset>`;
-  modal(p.name,`<p id="scenario"></p>
-    ${options('owner','Who can fix a mistake?',ownership)}
-    ${options('method','Does the current method work well?',{yes:'Yes',no:'No'})}
+  modal(p.name,`<p>${p.test}</p>
+    ${factors.map(options).join('')}
     <div class="test" id="trial"></div>
     <div role="status" aria-atomic="true" id="comparison"></div>
     <div class="modalfoot"><button id="original">Use original</button><button class="outline solid" data-close>Back to results</button></div>`,p.icon);
   function draw() {
-    const value = name => panel.querySelector('input[name="'+name+'"]:checked').value;
-    const owner = value('owner'), method = value('method');
-    const same = owner===original.owner && method===original.method;
-    const trial = {owner,alternative:method==='yes'};
-    $('scenario').textContent = owner===preset.owner && method===preset.method ? p.test :
-      same ? 'These are the original conditions.' : 'Try a different set of conditions.';
+    const trial = Object.fromEntries([...panel.querySelectorAll('input:checked')].map(input=>[input.name,input.value==='true']));
+    const same = factors.every(([name])=>trial[name]===p[name]);
+    const delta = monthlyChange(trial);
     $('trial').innerHTML = chart(trial);
-    $('comparison').innerHTML = `<p class="testresult">Month ${rules.months}: <span class="data">${usage(series(trial).at(-1))}</span> <span class="quiet">(was ${usage(series(p).at(-1))})</span></p>
-      <p class="quiet">Each month after launch: previous share × ${multiplier(owner)}${trial.alternative?' × '+extraFactor():''}. The dashed line is ${percent(rules.threshold)}. This test won’t change your picks.</p>`;
+    $('comparison').innerHTML = `<p class="testresult">Month ${rules.months}: <span class="data">${percent(series(trial).at(-1))}</span> <span class="quiet">${same?'(as staff described it)':'(was '+percent(series(p).at(-1))+')'}</span></p>
+      <p class="quiet">${signed(delta)} ${Math.abs(delta)===1?'point':'points'} a month${series(trial).at(-1)===0?', stopping at zero':''}. Target: ${percent(rules.threshold)}. Your picks won’t change.</p>`;
     $('original').disabled = same;
   }
   panel.querySelectorAll('input').forEach(input=>input.onchange=draw);
   $('original').onclick = () => {
-    panel.querySelectorAll('input').forEach(input=>input.checked=input.value===original[input.name]);
+    panel.querySelectorAll('input').forEach(input=>input.checked=input.defaultChecked);
     draw();
     panel.querySelector('input:checked').focus();
   };
@@ -890,13 +896,10 @@ function finish() {
     ${grid(picks.length?picks:others)}
     ${picks.length ? `<details><summary>Compare the other ${others.length} projects${icon('down')}</summary>${grid(others)}</details>`:''}
     <details><summary>How the numbers work${icon('down')}</summary><div class="model">
-      <p>This is a rule for a game, not a forecast. Every project starts at ${percent(r.initial)} of its intended users in month 1. The target is at least ${percent(r.threshold)} in month ${r.months}.</p>
-      <p>Each month after launch, multiply the previous month’s share by a number based on who can fix a mistake:</p>
-      <ul class="rule"><li>One owner: × ${multiplier('single')}</li><li>Teams disagree: × ${multiplier('split')}</li><li>No one: × ${multiplier('none')}</li></ul>
-      <p>${habitRule()}</p>
-      <p>There are ${r.months-1} changes from month 1 to month ${r.months}. Only the displayed figures are rounded.</p>
-      <p>Questions change what you know, not what staff do. I flag the first gap in your checks: who fixes mistakes, how staff work now, then who asked. I add up the build costs of picks where you skipped that question.</p>
-      <p>Each build costs ${money(r.weeklyCost)} per week. Claimed value affects neither use nor cost. The game ignores running costs and doesn’t tell you whether a project paid off.</p>
+      <p>This is a game rule, not a forecast. A request gets people to try a tool. A problem brings them back. A mistake nobody can fix sends them back to the old way.</p>
+      ${gameRule()}
+      <p>${projects[3].name}: both teams asked, the rate sheets clash and neither team will correct a rate. Each month the clashing sheets add ${r.shortfall} point, but the lack of a fix costs ${-r.noFix}.${working(projects[3])}</p>
+      <p>Questions change what you know, not what staff do. The game leaves out training, how often the tool gets it wrong and what it costs to run. Use doesn’t prove a saving.</p>
     </div></details></div>`;
   $('results').hidden = false;
   $('again').onclick = restart;
